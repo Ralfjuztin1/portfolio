@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ralf Juztin B. Ramos | Game &amp; Web Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav><a href="#top"><b>RJR</b></a><div><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#timeline">Education</a><a href="#contact">Contact</a></div></nav>
+<div id="bar" hidden><span id="mode"></span><button data-act="export">Export JSON backup</button><button data-act="lock">Lock editor</button></div>
+<main id="app"><p>Loading portfolio…</p></main>
+<footer><button data-act="unlock" aria-label="Open owner mode" title="Owner mode (Ctrl+Shift+E)">🔒</button></footer>
+<dialog id="dlg"><form method="dialog"><h3></h3><div id="fields"></div><p id="err" role="alert"></p><menu><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Save</button></menu></form></dialog>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
