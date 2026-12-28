@@ -54,7 +54,7 @@ function render() {
     `<article class="${off ? "off" : ""}"><div class="meta">${esc(side)}</div><div><h3>${esc(title)}</h3><div class="meta">${esc(sub)}</div><p>${esc(text)}</p>${extra}${controls(s, i)}</div></article>`;
   $("#app").innerHTML = `
   <section id="top"><h1>${esc(b.name)}</h1><h3>${esc(b.role)}, ${esc(b.location)}</h3><p>${esc(b.summary)}</p>
-    <div class="row"><button class="primary" data-act="print">Download / print resume</button>${key === null ? "" : '<button data-act="edit" data-s="bio">Edit bio and contacts</button>'}</div></section>
+    <div class="row">${key === null ? "" : '<button data-act="edit" data-s="bio">Edit bio and contacts</button>'}</div></section>
   <section id="projects"><h2>Projects</h2>
     <div class="row filters">${["All", ...CATS].map(c => `<button data-act="filter" data-c="${c}" aria-pressed="${c === filter}">${c}</button>`).join("")}</div>
     ${data.projects.map((p, i) => item("projects", p, i, p.category, p.title, p.role, p.description,
@@ -110,8 +110,7 @@ document.addEventListener("click", async e => {
   const { act, s, c } = t.dataset, i = Number(t.dataset.i);
   const next = structuredClone(data), list = next[s];
   try {
-    if (act === "print") print();
-    else if (act === "unlock") unlock();
+    if (act === "unlock") unlock();
     else if (act === "lock") { key = null; render(); }
     else if (act === "filter") { filter = c; render(); }
     else if (act === "export") {
@@ -139,7 +138,7 @@ document.addEventListener("click", async e => {
   } catch (x) { alert(`Not saved. ${x.message}`); }
 });
 addEventListener("keydown", e => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "e" && data) { e.preventDefault(); unlock(); }
+  if (e.ctrlKey && e.shiftKey && e.code === "Digit1" && data) { e.preventDefault(); unlock(); }
 });
 load().then(d => { data = d; render(); if (new URLSearchParams(location.search).get("edit") === "true") unlock(); })
   .catch(() => $("#app").textContent = "Could not load data.json. Serve this folder from a web host, then reload.");

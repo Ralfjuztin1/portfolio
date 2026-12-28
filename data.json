@@ -1,17 +1,54 @@
 {
- "bio": {"name":"Ralf Juztin B. Ramos","role":"Game & Web Developer","location":"Pampanga, Philippines","summary":"BSIT student at Pampanga State University - Santo Tomas. I build story-driven games in Godot and web tools that solve specific problems.","github":"Ralfjuztin1","email":"ralfjuztin@gmail.com"},
+ "bio": {
+  "name": "Ralf Juztin B. Ramos",
+  "role": "Game & Web Developer",
+  "location": "Pampanga, Philippines",
+  "summary": "BSIT student at Pampanga State University - Santo Tomas.",
+  "github": "Ralfjuztin1",
+  "email": "ralfjuztin@gmail.com"
+ },
  "projects": [
-  {"title":"Mabiyasa","category":"Game Dev","role":"Capstone project","description":"A 2.5D pixel-art, story-driven RPG for learning Kapampangan, built for Windows. Play as the fisherman Manasan through turn-based sentence-building card battles, NPC lessons and quizzes, gacha pulls and an inventory system.","tags":"Godot 4, Supabase, Pixel art","link":""},
-  {"title":"MLBB Skin Collage","category":"Web Apps","role":"Web app","description":"Mobile Legends: Bang Bang players pick the skins they own from a 1,159-skin catalog and download them as a single collage image.","tags":"React, TypeScript, Vite","link":""},
-  {"title":"E-RIS Student Portal","category":"Web Apps","role":"Backend and brand identity","description":"Portal for returnees, irregular students and shiftees at PSU Santo Tomas. I built the registration and submission backend and the maroon, gold and white identity.","tags":"PHP, MySQL","link":""}
+  {
+   "title": "Mabiyasa",
+   "category": "Game Dev",
+   "role": "Capstone project",
+   "description": "A 2.5D pixel-art, story-driven RPG for learning Kapampangan, built for Windows.",
+   "tags": "Godot 4, Supabase, Pixel art",
+   "link": ""
+  },
+  {
+   "title": "E-RIS Student Portal",
+   "category": "Web Apps",
+   "role": "Backend and UI/UX",
+   "description": "Portal for returnees, irregular students and shiftees at PSU Santo Tomas.",
+   "tags": "PHP, MySQL",
+   "link": ""
+  }
  ],
  "skills": [
-  {"group":"Game development","items":"Godot 4, 2.5D pixel art, Game systems design"},
-  {"group":"Web","items":"PHP, React, TypeScript, Vite"},
-  {"group":"Data and backend","items":"Supabase, MySQL"},
-  {"group":"Design","items":"Brand identity, UI design"}
+  {
+   "group": "Proficient",
+   "items": "AI tool use"
+  },
+  {
+   "group": "Basics",
+   "items": "Website creation, JavaScript, C++, Java"
+  },
+  {
+   "group": "Game development",
+   "items": "Godot 4, 2.5D pixel art, Game systems design"
+  },
+  {
+   "group": "Data and design",
+   "items": "PHP, MySQL, Supabase, UI design"
+  }
  ],
  "timeline": [
-  {"period":"Current","title":"BS Information Technology","place":"Pampanga State University - Santo Tomas","details":"Capstone: Mabiyasa."}
+  {
+   "period": "Current",
+   "title": "BS Information Technology",
+   "place": "Pampanga State University - Santo Tomas",
+   "details": "Capstone: Mabiyasa."
+  }
  ]
 }
