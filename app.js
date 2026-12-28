@@ -7,10 +7,10 @@ const FIELDS = {
   timeline:["period","title","place","details"]
 };
 const MOODS = [
-  "🍵 Whisking up code",
-  "🎮 Building 2.5D worlds",
-  "✨ Open for collabs",
-  "🌿 Pastel matcha mode"
+  "Whisking up code",
+  "Building 2.5D worlds",
+  "Open for collabs",
+  "Pastel matcha mode"
 ];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -55,47 +55,81 @@ async function save(next) {
   } else localStorage.setItem("portfolio", JSON.stringify(next));
   data = next;
   render();
-  toast("Saved ✨");
+  toast("Saved!");
 }
 
 const controls = (s, i) => key === null ? "" : `<div class="row">${
-  [["edit","Edit"],["up","Move up"],["down","Move down"],["del","Delete"]]
-  .map(([a,l]) => `<button data-act="${a}" data-s="${s}" data-i="${i}">${l}</button>`).join("")}</div>`;
-const add = (s, label) => key === null ? "" : `<button class="btn-add" data-act="add" data-s="${s}">+ Add ${label}</button>`;
-const link = u => /^https?:\/\//i.test(u) ? `<a class="card-link" href="${esc(u)}" target="_blank" rel="noopener">Open project →</a>` : "";
+  [["edit","Edit"],["up","Up"],["down","Down"],["del","Delete"]]
+  .map(([a,l]) => `<button data-act="${a}" data-s="${s}" data-i="${i}" type="button">${l}</button>`).join("")}</div>`;
+const add = (s, label) => key === null ? "" : `<button class="btn-add" data-act="add" data-s="${s}" type="button">+ Add ${label}</button>`;
+const link = u => /^https?:\/\//i.test(u) ? `<a class="proj-link" href="${esc(u)}" target="_blank" rel="noopener">Open project →</a>` : "";
+
+function renderAvatar() {
+  const img = $("#avatar-img");
+  const fb = $("#avatar-fallback");
+  const initials = (data.bio.name || "RJR").split(" ").map(w => w[0]).slice(0, 3).join("").toUpperCase();
+  fb.textContent = initials;
+  if (data.bio.photo) {
+    img.src = data.bio.photo;
+    img.hidden = false;
+    fb.hidden = true;
+  } else {
+    img.hidden = true;
+    fb.hidden = false;
+  }
+  const ac = $("#avatar-controls");
+  if (key === null) {
+    ac.hidden = true;
+    ac.innerHTML = "";
+  } else {
+    ac.hidden = false;
+    ac.innerHTML = `
+      <label class="avatar-btn" for="photo-input">Upload photo</label>
+      <input id="photo-input" type="file" accept="image/*" hidden>
+      ${data.bio.photo ? '<button class="avatar-btn" data-act="rm-photo" type="button">Remove</button>' : ""}
+    `;
+    const pi = $("#photo-input");
+    if (pi) {
+      pi.onchange = e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const next = structuredClone(data);
+          next.bio.photo = reader.result;
+          try { await save(next); } catch (x) { alert(`Not saved. ${x.message}`); }
+        };
+        reader.readAsDataURL(file);
+      };
+    }
+  }
+}
 
 function render() {
   const b = data.bio;
+  $("#side-name").textContent = b.name;
+  $("#side-role").textContent = b.role;
+  $("#side-loc").textContent = b.location;
+  $("#bio-edit-slot").innerHTML = key === null ? "" : '<button class="btn-full" data-act="edit" data-s="bio" type="button">Edit bio &amp; contacts</button>';
+  renderAvatar();
+
   $("#app").innerHTML = `
-  <section id="top" class="reveal in">
-    <div>
-      <button class="hero-badge" data-act="mood" type="button">${esc(MOODS[moodIdx])}</button>
-      <h1>${esc(b.name)}</h1>
-      <div class="hero-sub">${esc(b.role)} · ${esc(b.location)}</div>
-      <p>${esc(b.summary)}</p>
-      <div class="hero-cta">
-        <a class="btn primary" href="#projects">Explore Projects</a>
-        <button data-act="print" type="button">Print Resume</button>
-        ${key === null ? "" : '<button data-act="edit" data-s="bio">Edit bio and contacts</button>'}
-      </div>
-    </div>
-    <button class="matcha-card" data-act="mood" type="button" aria-label="Cycle status mood">
-      <span class="matcha-cup" aria-hidden="true">🍵</span>
-      <span class="matcha-label">Click me</span>
-    </button>
+  <section id="about" class="panel about-hero reveal in">
+    <h2>About</h2>
+    <p class="about-lead">${esc(b.summary)}</p>
   </section>
 
-  <section id="projects" class="reveal">
+  <section id="projects" class="panel reveal">
     <h2>Projects</h2>
-    <div class="row filters">${["All", ...CATS].map(c => `<button data-act="filter" data-c="${c}" aria-pressed="${c === filter}">${c}</button>`).join("")}</div>
-    <div class="grid-cards">
+    <div class="row filters">${["All", ...CATS].map(c => `<button data-act="filter" data-c="${c}" aria-pressed="${c === filter}" type="button">${c}</button>`).join("")}</div>
+    <div class="projects-grid">
       ${data.projects.map((p, i) => {
         const off = filter !== "All" && p.category !== filter;
         const tags = splitList(p.tags).map(t => `<span class="tag">${esc(t)}</span>`).join("");
-        return `<article class="card ${off ? "off" : ""}">
-          <span class="card-cat">${esc(p.category)}</span>
+        return `<article class="proj-card ${off ? "off" : ""}">
+          <span class="proj-cat">${esc(p.category)}</span>
           <h3>${esc(p.title)}</h3>
-          <div class="role">${esc(p.role)}</div>
+          <div class="proj-role">${esc(p.role)}</div>
           <p>${esc(p.description)}</p>
           ${tags ? `<div class="tags">${tags}</div>` : ""}
           ${link(p.link)}
@@ -103,16 +137,16 @@ function render() {
         </article>`;
       }).join("")}
     </div>
-    ${data.projects.some(p => filter === "All" || p.category === filter) ? "" : "<p>No projects in this category yet. Choose All to see the rest.</p>"}
+    ${data.projects.some(p => filter === "All" || p.category === filter) ? "" : "<p>No projects in this category yet.</p>"}
     ${add("projects", "project")}
   </section>
 
-  <section id="skills" class="reveal">
+  <section id="skills" class="panel reveal">
     <h2>Skills</h2>
     <div class="skills-grid">
       ${data.skills.map((k, i) => {
         const chips = splitList(k.items).map(x => `<span class="chip">${esc(x)}</span>`).join("");
-        return `<article class="skill-card">
+        return `<article class="skill-box">
           <h3>${esc(k.group)}</h3>
           <div class="chips">${chips}</div>
           ${controls("skills", i)}
@@ -122,13 +156,13 @@ function render() {
     ${add("skills", "skill group")}
   </section>
 
-  <section id="timeline" class="reveal">
-    <h2>Education and milestones</h2>
+  <section id="timeline" class="panel reveal">
+    <h2>Education &amp; Milestones</h2>
     <div class="timeline">
-      ${data.timeline.map((t, i) => `<article class="tl-item">
+      ${data.timeline.map((t, i) => `<article class="tl-card">
         <span class="tl-period">${esc(t.period)}</span>
         <h3>${esc(t.title)}</h3>
-        <div class="meta">${esc(t.place)}</div>
+        <div class="tl-place">${esc(t.place)}</div>
         <p>${esc(t.details)}</p>
         ${controls("timeline", i)}
       </article>`).join("")}
@@ -136,17 +170,17 @@ function render() {
     ${add("timeline", "milestone")}
   </section>
 
-  <section id="contact" class="reveal">
+  <section id="contact" class="panel reveal">
     <h2>Contact</h2>
-    <div class="contact-box">
+    <div class="contact-row">
       <p>GitHub: <a href="https://github.com/${encodeURIComponent(b.github)}" target="_blank" rel="noopener">github.com/${esc(b.github)}</a><br>
       Email: <a href="mailto:${esc(b.email)}">${esc(b.email)}</a></p>
-      <button data-act="copy" data-v="${esc(b.email)}" class="primary" type="button">Copy Email</button>
+      <button data-act="copy" data-v="${esc(b.email)}" class="btn-solid" type="button">Copy Email</button>
     </div>
   </section>`;
 
   $("#bar").hidden = key === null;
-  $("#mode").textContent = remote ? "Editing live data" : "Editing this browser only";
+  $("#mode").textContent = remote ? "Owner mode · Live data" : "Owner mode · This browser only";
   setupReveals();
 }
 
@@ -155,12 +189,12 @@ function setupReveals() {
   if (!("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
   const io = new IntersectionObserver(entries => {
     entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.1 });
   els.forEach(e => io.observe(e));
 }
 
 document.addEventListener("pointermove", e => {
-  const card = e.target.closest(".card");
+  const card = e.target.closest(".proj-card");
   if (!card) return;
   const r = card.getBoundingClientRect();
   card.style.setProperty("--mx", `${e.clientX - r.left}px`);
@@ -170,13 +204,13 @@ document.addEventListener("pointermove", e => {
 addEventListener("scroll", () => {
   const h = document.documentElement;
   const max = h.scrollHeight - h.clientHeight;
-  $("#progress").style.width = max > 0 ? `${(h.scrollTop / max) * 100}%` : "0%";
+  $("#scroll-bar").style.width = max > 0 ? `${(h.scrollTop / max) * 100}%` : "0%";
 }, { passive: true });
 
 function ask(title, fields, values, onOk, okLabel = "Save") {
   const d = $("#dlg"), f = d.querySelector("form");
   d.querySelector("h3").textContent = title;
-  d.querySelector(".primary").textContent = okLabel;
+  d.querySelector(".btn-solid").textContent = okLabel;
   $("#err").textContent = "";
   $("#fields").innerHTML = fields.map(n => {
     const v = esc(values[n]), a = `name="${n}"`;
@@ -205,7 +239,7 @@ function unlock() {
     }
     if (!ok) throw new Error("That key didn't match. Try again.");
     key = k; render();
-    toast("Owner mode unlocked 🔓");
+    toast("Owner mode unlocked");
   }, "Unlock editor");
 }
 
@@ -216,17 +250,16 @@ document.addEventListener("click", async e => {
   const next = structuredClone(data), list = next[s];
   try {
     if (act === "unlock") unlock();
-    else if (act === "lock") { key = null; render(); toast("Editor locked 🔒"); }
+    else if (act === "lock") { key = null; render(); toast("Editor locked"); }
     else if (act === "filter") { filter = c; render(); }
     else if (act === "print") window.print();
     else if (act === "mood") {
       moodIdx = (moodIdx + 1) % MOODS.length;
-      const badge = document.querySelector(".hero-badge");
-      if (badge) { badge.textContent = MOODS[moodIdx]; badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop"); }
+      $("#mood-text").textContent = MOODS[moodIdx];
     }
     else if (act === "copy") {
       await navigator.clipboard.writeText(v);
-      toast("Email copied to clipboard!");
+      toast("Email copied!");
     }
     else if (act === "export") {
       const a = document.createElement("a");
@@ -235,11 +268,17 @@ document.addEventListener("click", async e => {
       toast("Exported data.json");
     }
     else if (key === null) return;
+    else if (act === "rm-photo") {
+      delete next.bio.photo;
+      await save(next);
+    }
     else if (act === "add" || act === "edit") {
       const isNew = act === "add";
       const old = s === "bio" ? data.bio : isNew ? {} : data[s][i];
       ask(`${isNew ? "Add" : "Edit"} ${s}`, FIELDS[s], old, async vals => {
-        if (s === "bio") next.bio = vals; else if (isNew) list.push(vals); else list[i] = vals;
+        if (s === "bio") next.bio = { ...data.bio, ...vals };
+        else if (isNew) list.push(vals);
+        else list[i] = vals;
         await save(next);
       });
     }
