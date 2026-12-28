@@ -6,24 +6,9 @@ const FIELDS = {
   skills:["group","items"],
   timeline:["period","title","place","details"]
 };
-const MOODS = [
-  "Whisking up code",
-  "Building 2.5D worlds",
-  "Open for collabs",
-  "Pastel matcha mode"
-];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const splitList = s => String(s ?? "").split(",").map(x => x.trim()).filter(Boolean);
-let data, key = null, filter = "All", loadFailed = false, moodIdx = 0;
-
-function toast(msg) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
-}
+let data, key = null, filter = "All", loadFailed = false, io = null;
 
 async function api(path, body) {
   const r = await fetch(`${C.SUPABASE_URL}/rest/v1/${path}`, {
@@ -55,166 +40,106 @@ async function save(next) {
   } else localStorage.setItem("portfolio", JSON.stringify(next));
   data = next;
   render();
-  toast("Saved!");
 }
 
-const controls = (s, i) => key === null ? "" : `<div class="row">${
-  [["edit","Edit"],["up","Up"],["down","Down"],["del","Delete"]]
-  .map(([a,l]) => `<button data-act="${a}" data-s="${s}" data-i="${i}" type="button">${l}</button>`).join("")}</div>`;
-const add = (s, label) => key === null ? "" : `<button class="btn-add" data-act="add" data-s="${s}" type="button">+ Add ${label}</button>`;
-const link = u => /^https?:\/\//i.test(u) ? `<a class="proj-link" href="${esc(u)}" target="_blank" rel="noopener">Open project →</a>` : "";
+const controls = (s, i) => key === null ? "" : `<div class="row controls">${
+  [["edit","Edit"],["up","Move up"],["down","Move down"],["del","Delete"]]
+  .map(([a, l]) => `<button data-act="${a}" data-s="${s}" data-i="${i}">${l}</button>`).join("")}</div>`;
+const add = (s, label) => key === null ? "" : `<button class="add" data-act="add" data-s="${s}">+ Add ${label}</button>`;
+const link = u => /^https?:\/\//i.test(u) ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Open project</a>` : "";
+const chips = v => String(v ?? "").split(/,\s*/).filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join("");
 
-function renderAvatar() {
-  const img = $("#avatar-img");
-  const fb = $("#avatar-fallback");
-  const initials = (data.bio.name || "RJR").split(" ").map(w => w[0]).slice(0, 3).join("").toUpperCase();
-  fb.textContent = initials;
-  if (data.bio.photo) {
-    img.src = data.bio.photo;
-    img.hidden = false;
-    fb.hidden = true;
-  } else {
-    img.hidden = true;
-    fb.hidden = false;
-  }
-  const ac = $("#avatar-controls");
-  if (key === null) {
-    ac.hidden = true;
-    ac.innerHTML = "";
-  } else {
-    ac.hidden = false;
-    ac.innerHTML = `
-      <label class="avatar-btn" for="photo-input">Upload photo</label>
-      <input id="photo-input" type="file" accept="image/*" hidden>
-      ${data.bio.photo ? '<button class="avatar-btn" data-act="rm-photo" type="button">Remove</button>' : ""}
-    `;
-    const pi = $("#photo-input");
-    if (pi) {
-      pi.onchange = e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const next = structuredClone(data);
-          next.bio.photo = reader.result;
-          try { await save(next); } catch (x) { alert(`Not saved. ${x.message}`); }
-        };
-        reader.readAsDataURL(file);
-      };
-    }
-  }
+function reveals() {
+  if (io) io.disconnect();
+  const els = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
+  io = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const sibs = [...(el.parentElement?.children ?? [])].filter(n => n.classList.contains("reveal"));
+      el.style.transitionDelay = `${Math.min(Math.max(sibs.indexOf(el), 0), 6) * 70}ms`;
+      el.classList.add("in");
+      obs.unobserve(el);
+      setTimeout(() => { el.style.transitionDelay = ""; }, 1000);
+    });
+  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 });
+  els.forEach(e => io.observe(e));
 }
 
 function render() {
   const b = data.bio;
-  $("#side-name").textContent = b.name;
-  $("#side-role").textContent = b.role;
-  $("#side-loc").textContent = b.location;
-  $("#bio-edit-slot").innerHTML = key === null ? "" : '<button class="btn-full" data-act="edit" data-s="bio" type="button">Edit bio &amp; contacts</button>';
-  renderAvatar();
 
-  $("#app").innerHTML = `
-  <section id="about" class="panel about-hero reveal in">
-    <h2>About</h2>
-    <p class="about-lead">${esc(b.summary)}</p>
-  </section>
+  const cards = data.projects.map((p, i) => `<article class="card reveal${filter !== "All" && p.category !== filter ? " off" : ""}">
+      <div class="card-head"><span class="kicker">${esc(p.category)}</span><span class="meta">${esc(p.role)}</span></div>
+      <h3>${esc(p.title)}</h3>
+      <p>${esc(p.description)}</p>
+      <div class="chips">${chips(p.tags)}</div>
+      <div class="card-foot">${link(p.link)}${controls("projects", i)}</div>
+    </article>`).join("");
 
-  <section id="projects" class="panel reveal">
-    <h2>Projects</h2>
-    <div class="row filters">${["All", ...CATS].map(c => `<button data-act="filter" data-c="${c}" aria-pressed="${c === filter}" type="button">${c}</button>`).join("")}</div>
-    <div class="projects-grid">
-      ${data.projects.map((p, i) => {
-        const off = filter !== "All" && p.category !== filter;
-        const tags = splitList(p.tags).map(t => `<span class="tag">${esc(t)}</span>`).join("");
-        return `<article class="proj-card ${off ? "off" : ""}">
-          <span class="proj-cat">${esc(p.category)}</span>
-          <h3>${esc(p.title)}</h3>
-          <div class="proj-role">${esc(p.role)}</div>
-          <p>${esc(p.description)}</p>
-          ${tags ? `<div class="tags">${tags}</div>` : ""}
-          ${link(p.link)}
-          ${controls("projects", i)}
-        </article>`;
-      }).join("")}
-    </div>
-    ${data.projects.some(p => filter === "All" || p.category === filter) ? "" : "<p>No projects in this category yet.</p>"}
-    ${add("projects", "project")}
-  </section>
+  const skillCards = data.skills.map((k, i) => `<article class="skill reveal">
+      <h3>${esc(k.group)}</h3>
+      <div class="chips">${chips(k.items)}</div>
+      ${controls("skills", i)}
+    </article>`).join("");
 
-  <section id="skills" class="panel reveal">
-    <h2>Skills</h2>
-    <div class="skills-grid">
-      ${data.skills.map((k, i) => {
-        const chips = splitList(k.items).map(x => `<span class="chip">${esc(x)}</span>`).join("");
-        return `<article class="skill-box">
-          <h3>${esc(k.group)}</h3>
-          <div class="chips">${chips}</div>
-          ${controls("skills", i)}
-        </article>`;
-      }).join("")}
-    </div>
-    ${add("skills", "skill group")}
-  </section>
-
-  <section id="timeline" class="panel reveal">
-    <h2>Education &amp; Milestones</h2>
-    <div class="timeline">
-      ${data.timeline.map((t, i) => `<article class="tl-card">
-        <span class="tl-period">${esc(t.period)}</span>
+  const milestones = data.timeline.map((t, i) => `<article class="milestone reveal">
+      <div class="period">${esc(t.period)}</div>
+      <div class="milestone-body">
         <h3>${esc(t.title)}</h3>
-        <div class="tl-place">${esc(t.place)}</div>
+        <div class="meta">${esc(t.place)}</div>
         <p>${esc(t.details)}</p>
         ${controls("timeline", i)}
-      </article>`).join("")}
-    </div>
+      </div>
+    </article>`).join("");
+
+  $("#app").innerHTML = `
+  <section id="top" class="hero">
+    <h1>${esc(b.name)}</h1>
+    <h3>${esc(b.role)}, ${esc(b.location)}</h3>
+    <p>${esc(b.summary)}</p>
+    <div class="row">${key === null ? "" : '<button class="btn primary" data-act="edit" data-s="bio">Edit bio and contacts</button>'}</div>
+  </section>
+  <section id="projects">
+    <h2>Projects</h2>
+    <div class="row filters">${["All", ...CATS].map(c => `<button data-act="filter" data-c="${c}" aria-pressed="${c === filter}">${c}</button>`).join("")}</div>
+    <div class="grid">${cards}</div>
+    ${data.projects.some(p => filter === "All" || p.category === filter) ? "" : '<p class="empty">No projects in this category yet. Choose All to see the rest.</p>'}
+    ${add("projects", "project")}
+  </section>
+  <section id="skills">
+    <h2>Skills</h2>
+    <div class="grid skills">${skillCards}</div>
+    ${add("skills", "skill group")}
+  </section>
+  <section id="timeline">
+    <h2>Education and milestones</h2>
+    <div class="timeline">${milestones}</div>
     ${add("timeline", "milestone")}
   </section>
-
-  <section id="contact" class="panel reveal">
+  <section id="contact">
     <h2>Contact</h2>
-    <div class="contact-row">
-      <p>GitHub: <a href="https://github.com/${encodeURIComponent(b.github)}" target="_blank" rel="noopener">github.com/${esc(b.github)}</a><br>
-      Email: <a href="mailto:${esc(b.email)}">${esc(b.email)}</a></p>
-      <button data-act="copy" data-v="${esc(b.email)}" class="btn-solid" type="button">Copy Email</button>
+    <div class="contact">
+      <a class="contact-link reveal" href="https://github.com/${encodeURIComponent(b.github)}" target="_blank" rel="noopener"><span>GitHub</span><b>github.com/${esc(b.github)}</b></a>
+      <a class="contact-link reveal" href="mailto:${esc(b.email)}"><span>Email</span><b>${esc(b.email)}</b></a>
     </div>
   </section>`;
 
   $("#bar").hidden = key === null;
-  $("#mode").textContent = remote ? "Owner mode · Live data" : "Owner mode · This browser only";
-  setupReveals();
+  $("#mode").textContent = remote ? "Editing live data" : "Editing this browser only";
+  reveals();
 }
-
-function setupReveals() {
-  const els = document.querySelectorAll(".reveal");
-  if (!("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-  }, { threshold: 0.1 });
-  els.forEach(e => io.observe(e));
-}
-
-document.addEventListener("pointermove", e => {
-  const card = e.target.closest(".proj-card");
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  card.style.setProperty("--my", `${e.clientY - r.top}px`);
-});
-
-addEventListener("scroll", () => {
-  const h = document.documentElement;
-  const max = h.scrollHeight - h.clientHeight;
-  $("#scroll-bar").style.width = max > 0 ? `${(h.scrollTop / max) * 100}%` : "0%";
-}, { passive: true });
 
 function ask(title, fields, values, onOk, okLabel = "Save") {
   const d = $("#dlg"), f = d.querySelector("form");
   d.querySelector("h3").textContent = title;
-  d.querySelector(".btn-solid").textContent = okLabel;
+  d.querySelector(".primary").textContent = okLabel;
   $("#err").textContent = "";
   $("#fields").innerHTML = fields.map(n => {
     const v = esc(values[n]), a = `name="${n}"`;
-    const input = ["summary","description","details"].includes(n) ? `<textarea ${a} rows="4">${v}</textarea>`
+    const input = ["summary","description","details"].includes(n)
+      ? `<textarea ${a} rows="4">${v}</textarea>`
       : `<input ${a} value="${v}" ${n === "key" ? 'type="password" required' : ""} ${n === "category" ? 'list="cats" required' : ""}>`;
     return `<label>${n === "key" ? "Secret key" : n[0].toUpperCase() + n.slice(1)}${input}</label>`;
   }).join("") + `<datalist id="cats">${CATS.map(c => `<option value="${c}">`).join("")}</datalist>`;
@@ -239,46 +164,29 @@ function unlock() {
     }
     if (!ok) throw new Error("That key didn't match. Try again.");
     key = k; render();
-    toast("Owner mode unlocked");
   }, "Unlock editor");
 }
 
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-act]");
   if (!t || !data) return;
-  const { act, s, c, v } = t.dataset, i = Number(t.dataset.i);
+  const { act, s, c } = t.dataset, i = Number(t.dataset.i);
   const next = structuredClone(data), list = next[s];
   try {
     if (act === "unlock") unlock();
-    else if (act === "lock") { key = null; render(); toast("Editor locked"); }
+    else if (act === "lock") { key = null; render(); }
     else if (act === "filter") { filter = c; render(); }
-    else if (act === "print") window.print();
-    else if (act === "mood") {
-      moodIdx = (moodIdx + 1) % MOODS.length;
-      $("#mood-text").textContent = MOODS[moodIdx];
-    }
-    else if (act === "copy") {
-      await navigator.clipboard.writeText(v);
-      toast("Email copied!");
-    }
     else if (act === "export") {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       a.download = "data.json"; a.click(); URL.revokeObjectURL(a.href);
-      toast("Exported data.json");
     }
     else if (key === null) return;
-    else if (act === "rm-photo") {
-      delete next.bio.photo;
-      await save(next);
-    }
     else if (act === "add" || act === "edit") {
       const isNew = act === "add";
       const old = s === "bio" ? data.bio : isNew ? {} : data[s][i];
-      ask(`${isNew ? "Add" : "Edit"} ${s}`, FIELDS[s], old, async vals => {
-        if (s === "bio") next.bio = { ...data.bio, ...vals };
-        else if (isNew) list.push(vals);
-        else list[i] = vals;
+      ask(`${isNew ? "Add" : "Edit"} ${s}`, FIELDS[s], old, async v => {
+        if (s === "bio") next.bio = v; else if (isNew) list.push(v); else list[i] = v;
         await save(next);
       });
     }
